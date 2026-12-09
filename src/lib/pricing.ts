@@ -79,6 +79,12 @@ export interface SchoolCampaign {
   nightFree: boolean;
   // 夜間料金の一部割引額（例：社会人は夜間料金27,500円→10,000円で17,500円引き）。夜間を選んだときだけ効く。
   nightDiscount: number;
+  // 値引き以外の特典（例：補習3時限無料）。料金には含めず、内訳に「無料」として表示する。
+  benefitLabel: string;
+  // 特典の相当額。学校別の学生割引とどちらがお得かを比べるときだけ使う。
+  benefitValue: number;
+  // 学校別の学生割引と併用しない（お得な方だけを適用する）キャンペーンか。
+  exclusiveWithStudentDiscount: boolean;
   applicability: ApplicabilityFlags;
   note: string;
 }
@@ -242,6 +248,9 @@ export function createBlankCampaign(id: string): SchoolCampaign {
     extraDiscountMT: 0,
     nightFree: false,
     nightDiscount: 0,
+    benefitLabel: "",
+    benefitValue: 0,
+    exclusiveWithStudentDiscount: false,
     applicability: defaultApplicability(),
     note: "",
   };
@@ -303,7 +312,7 @@ export function calcSchoolPrice(
   const safetyOn = safetyPack.enabled && !blocked;
   // 紹介コードの固定料金は当校だけに適用する。適用中は学生割引・キャンペーン・紹介割引を併用しない（学生の夜間料金無料はそのまま適用する）。
   const fixedCode = school.isTarget ? referralCode : null;
-  const activeCampaigns = fixedCode
+  const applicableCampaigns = fixedCode
     ? []
     : school.campaigns.filter(
         (c) =>
@@ -311,6 +320,39 @@ export function calcSchoolPrice(
           isApplicable(c.applicability, pattern, safetyOn) &&
           matchesAudience(c.audience, attribute, student)
       );
+
+  // 学生割引（リストの大学・専門学校を選んだ場合は学校別の割引額）。
+  let studentDiscountAmount =
+    !fixedCode && attribute === "student" && isApplicable(p.studentDiscountApplicability, pattern, safetyOn)
+      ? student.schoolId
+        ? school.studentSchoolDiscounts[student.schoolId] ?? 0
+        : p.studentDiscount
+      : 0;
+  const studentDiscountLabel = student.schoolId ? `学生割引（${student.schoolName ?? ""}）` : "学生割引";
+
+  // 学生割引と併用しないキャンペーンは、学生割引とお得な方だけを適用し、もう一方は注釈で案内する。
+  const choiceNotes: string[] = [];
+  const exclusive = applicableCampaigns.filter((c) => c.exclusiveWithStudentDiscount);
+  let activeCampaigns = applicableCampaigns;
+  if (exclusive.length > 0 && studentDiscountAmount > 0) {
+    const campaignValue = exclusive.reduce(
+      (sum, c) => sum + (license === "AT" ? c.extraDiscount : c.extraDiscountMT) + c.benefitValue,
+      0
+    );
+    const names = exclusive.map((c) => `「${c.label || "キャンペーン"}」`).join("・");
+    if (studentDiscountAmount >= campaignValue) {
+      activeCampaigns = applicableCampaigns.filter((c) => !c.exclusiveWithStudentDiscount);
+      const perks = exclusive.map((c) => c.benefitLabel).filter(Boolean).join("・");
+      choiceNotes.push(
+        `${names}${perks ? `（${perks}など）` : ""}も選択できます。${studentDiscountLabel}の方がお得なため、割引で計算しています。`
+      );
+    } else {
+      choiceNotes.push(
+        `${studentDiscountLabel}の${studentDiscountAmount.toLocaleString("ja-JP")}円引きも選択できます。${names}の方がお得なため、キャンペーンで計算しています。`
+      );
+      studentDiscountAmount = 0;
+    }
+  }
   const couponCount = activeCampaigns.reduce((sum, c) => sum + c.freeCouponCount, 0);
   const retestCount = activeCampaigns.reduce((sum, c) => sum + c.freeRetestCount, 0);
   const breakdown: BreakdownItem[] = [];
@@ -383,12 +425,14 @@ export function calcSchoolPrice(
     }
   }
 
-  if (!fixedCode && attribute === "student" && isApplicable(p.studentDiscountApplicability, pattern, safetyOn)) {
-    // リストの大学・専門学校を選んだ場合は、学校別の割引額に置き換える。
-    const amount = student.schoolId ? school.studentSchoolDiscounts[student.schoolId] ?? 0 : p.studentDiscount;
-    if (amount) {
-      const label = student.schoolId ? `学生割引（${student.schoolName ?? ""}）` : "学生割引";
-      breakdown.push({ label, amount: -amount });
+  if (studentDiscountAmount) {
+    breakdown.push({ label: studentDiscountLabel, amount: -studentDiscountAmount });
+  }
+
+  for (const c of activeCampaigns) {
+    if (c.benefitLabel) {
+      const value = c.benefitValue ? `（${c.benefitValue.toLocaleString("ja-JP")}円相当）` : "";
+      breakdown.push({ label: `${c.benefitLabel}${value}`, amount: 0, free: true });
     }
   }
 
@@ -435,6 +479,7 @@ export function calcSchoolPrice(
   for (const c of activeCampaigns) {
     if (c.note) notes.push(c.note);
   }
+  notes.push(...choiceNotes);
 
   return { license, total, breakdown, notes };
 }

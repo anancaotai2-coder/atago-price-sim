@@ -47,7 +47,10 @@
             "normal": true,
             "safetyPack": true
           },
-          "note": "あたご：高校生特別料金 AT333,325円／MT351,145円（R8.10/1〜R9.3/31、通学生徒限定）。選べる安心オプション（追加技能3時限5,500円／5時限11,000円）、校内食堂のお食事券などの特典あり。"
+          "note": "あたご：高校生特別料金 AT333,325円／MT351,145円（R8.10/1〜R9.3/31、通学生徒限定）。選べる安心オプション（追加技能3時限5,500円／5時限11,000円）、校内食堂のお食事券などの特典あり。",
+          "benefitLabel": "",
+          "benefitValue": 0,
+          "exclusiveWithStudentDiscount": false
         },
         {
           "id": "atago-campaign-general-autumn2026",
@@ -65,7 +68,10 @@
             "normal": true,
             "safetyPack": true
           },
-          "note": "あたご：社会人は夜間教習料金27,500円→10,000円（または補習1時限無料）。R8.10/1〜12/28入校の方。十八親和銀行・自衛隊・市役所生協・ララサービス・大島造船の特約店からの入校は対象外。"
+          "note": "あたご：社会人は夜間教習料金27,500円→10,000円（または補習1時限無料）。R8.10/1〜12/28入校の方。十八親和銀行・自衛隊・市役所生協・ララサービス・大島造船の特約店からの入校は対象外。",
+          "benefitLabel": "",
+          "benefitValue": 0,
+          "exclusiveWithStudentDiscount": false
         },
         {
           "id": "atago-campaign-univ-autumn2026",
@@ -81,9 +87,12 @@
           "applicability": {
             "fast": true,
             "normal": true,
-            "safetyPack": true
+            "safetyPack": false
           },
-          "note": "あたご：大学生・専門学生は補習3時限無料（17,820円相当）、Amazonギフト券最大18,000円分。R8.10/1〜12/28入校の方。大学生協等の特約店からの入校も対象。"
+          "note": "あたご：大学生・専門学生の秋の得々免許キャンペーン（R8.10/1〜12/28入校）。補習3時限無料に加え、Amazonギフト券（1人申込5,000円分〜3人申込15,000円分、窓口申込限定）。大学生協等の特約店からの入校も対象。",
+          "benefitLabel": "補習3時限無料",
+          "benefitValue": 17820,
+          "exclusiveWithStudentDiscount": true
         }
       ],
       "referralDiscounts": [
@@ -99,7 +108,13 @@
         }
       ],
       "referralTypeDiscounts": {},
-      "studentSchoolDiscounts": {}
+      "studentSchoolDiscounts": {
+        "ss-kwassui": 20000,
+        "ss-kokoro": 15000,
+        "ss-metro-it": 15000,
+        "ss-nmcc": 20000,
+        "ss-koumuin": 20000
+      }
     },
     {
       "id": "school-a",
@@ -148,7 +163,10 @@
             "safetyPack": false
           },
           "note": "本原：高校生特別料金 AT331,000円／MT348,800円（2027年3月30日までの入校）。補習チケット3枚（安心パック3）または高特10プランを選べます。",
-          "nightDiscount": 0
+          "nightDiscount": 0,
+          "benefitLabel": "",
+          "benefitValue": 0,
+          "exclusiveWithStudentDiscount": false
         }
       ],
       "referralDiscounts": [],
@@ -202,7 +220,10 @@
             "safetyPack": false
           },
           "note": "浦上：高校生は夜間料27,500円割引・補習料3回分サービス（2026年10月〜2027年3月の入校）。",
-          "nightDiscount": 0
+          "nightDiscount": 0,
+          "benefitLabel": "",
+          "benefitValue": 0,
+          "exclusiveWithStudentDiscount": false
         }
       ],
       "referralDiscounts": [],
@@ -218,7 +239,40 @@
     "overLessonChoiceMax": 10
   },
   "updatedAt": "2026-12-09T00:00:00.000Z",
-  "studentSchools": [],
+  "studentSchools": [
+    {
+      "id": "ss-kwassui",
+      "name": "活水女子大学"
+    },
+    {
+      "id": "ss-kokoro",
+      "name": "こころ医療福祉専門学校"
+    },
+    {
+      "id": "ss-metro-it",
+      "name": "メトロITビジネスカレッジ"
+    },
+    {
+      "id": "ss-nmcc",
+      "name": "長崎医療こども専門学校"
+    },
+    {
+      "id": "ss-koumuin",
+      "name": "長崎公務員専門学校"
+    },
+    {
+      "id": "ss-nagasaki-u",
+      "name": "長崎大学"
+    },
+    {
+      "id": "ss-siebold",
+      "name": "長崎県立大学"
+    },
+    {
+      "id": "ss-junshin",
+      "name": "長崎純心大学"
+    }
+  ],
   "referralTypes": [
     {
       "id": "referral-family",
