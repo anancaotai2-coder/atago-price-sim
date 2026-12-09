@@ -5,6 +5,7 @@
       "name": "あたご自動車学校",
       "isTarget": true,
       "isPlaceholder": false,
+      "hideName": false,
       "pricing": {
         "baseAT": 335855,
         "baseMT": 353675,
@@ -18,47 +19,39 @@
         "freeSkillRetestCount": 0,
         "freeGraduationRetestCount": 0,
         "freeProvisionalWrittenRetestCount": 0,
-        "studentDiscount": 0
+        "studentDiscount": 5000,
+        "safeCourseSurcharge": 0,
+        "studentDiscountApplicability": {
+          "fast": false,
+          "normal": true,
+          "safetyPack": false
+        },
+        "studentNightFree": true,
+        "pricingNote": "",
+        "discountNote": ""
       },
-      "campaign": {
-        "label": "夏の入校応援キャンペーン",
-        "freeCouponCount": 0,
-        "freeRetestCount": 0,
-        "extraDiscount": 0
-      }
+      "campaigns": [],
+      "referralDiscounts": [
+        {
+          "id": "referral-1790853170837-ozq54o",
+          "name": "友人からの紹介",
+          "amount": 5000
+        },
+        {
+          "id": "referral-1790853276864-ddsa1m",
+          "name": "団体からの紹介",
+          "amount": 10000
+        }
+      ],
+      "referralTypeDiscounts": {},
+      "studentSchoolDiscounts": {}
     },
     {
       "id": "school-a",
-      "name": "浦上自動車学校",
-      "isTarget": false,
-      "isPlaceholder": false,
-      "pricing": {
-        "baseAT": 346690,
-        "baseMT": 381450,
-        "nightSurcharge": 27500,
-        "shortTermSurcharge": 22000,
-        "overLessonFee": 5932,
-        "skillRetestFee": 4950,
-        "graduationRetestFee": 5500,
-        "provisionalWrittenRetestFee": 1800,
-        "freeOverLessonCount": 0,
-        "freeSkillRetestCount": 0,
-        "freeGraduationRetestCount": 0,
-        "freeProvisionalWrittenRetestCount": 0,
-        "studentDiscount": 0
-      },
-      "campaign": {
-        "label": "",
-        "freeCouponCount": 0,
-        "freeRetestCount": 0,
-        "extraDiscount": 0
-      }
-    },
-    {
-      "id": "school-b",
       "name": "本原自動車学校",
       "isTarget": false,
       "isPlaceholder": false,
+      "hideName": false,
       "pricing": {
         "baseAT": 333700,
         "baseMT": 351520,
@@ -72,21 +65,141 @@
         "freeSkillRetestCount": 0,
         "freeGraduationRetestCount": 0,
         "freeProvisionalWrittenRetestCount": 0,
-        "studentDiscount": 0
+        "studentDiscount": 0,
+        "safeCourseSurcharge": 0,
+        "studentDiscountApplicability": {
+          "fast": false,
+          "normal": true,
+          "safetyPack": false
+        },
+        "studentNightFree": false,
+        "pricingNote": "",
+        "discountNote": ""
       },
-      "campaign": {
-        "label": "",
-        "freeCouponCount": 0,
-        "freeRetestCount": 0,
-        "extraDiscount": 0
-      }
+      "campaigns": [
+        {
+          "id": "school-a-campaign-hs2026",
+          "enabled": true,
+          "label": "高校生応援キャンペーン",
+          "audience": "highschool",
+          "freeCouponCount": 0,
+          "freeRetestCount": 0,
+          "extraDiscount": 2700,
+          "extraDiscountMT": 2720,
+          "nightFree": false,
+          "applicability": {
+            "fast": true,
+            "normal": true,
+            "safetyPack": false
+          },
+          "note": "本原：高校生特別料金 AT331,000円／MT348,800円（2027年3月30日までの入校）。補習チケット3枚（安心パック3）または高特10プランを選べます。"
+        }
+      ],
+      "referralDiscounts": [],
+      "referralTypeDiscounts": {},
+      "studentSchoolDiscounts": {}
+    },
+    {
+      "id": "school-b",
+      "name": "浦上自動車学校",
+      "isTarget": false,
+      "isPlaceholder": false,
+      "hideName": false,
+      "pricing": {
+        "baseAT": 336240,
+        "baseMT": 365500,
+        "nightSurcharge": 27500,
+        "shortTermSurcharge": 22000,
+        "overLessonFee": 5940,
+        "skillRetestFee": 4950,
+        "graduationRetestFee": 5500,
+        "provisionalWrittenRetestFee": 1800,
+        "freeOverLessonCount": 0,
+        "freeSkillRetestCount": 0,
+        "freeGraduationRetestCount": 0,
+        "freeProvisionalWrittenRetestCount": 0,
+        "studentDiscount": 8000,
+        "safeCourseSurcharge": 0,
+        "studentDiscountApplicability": {
+          "fast": false,
+          "normal": true,
+          "safetyPack": false
+        },
+        "studentNightFree": false,
+        "pricingNote": "",
+        "discountNote": ""
+      },
+      "campaigns": [
+        {
+          "id": "school-b-campaign-hs2026",
+          "enabled": true,
+          "label": "高校生入校特典",
+          "audience": "highschool",
+          "freeCouponCount": 0,
+          "freeRetestCount": 0,
+          "extraDiscount": 0,
+          "extraDiscountMT": 0,
+          "nightFree": true,
+          "applicability": {
+            "fast": true,
+            "normal": true,
+            "safetyPack": false
+          },
+          "note": "浦上：高校生は夜間料27,500円割引・補習料3回分サービス（2026年10月〜2027年3月の入校）。"
+        }
+      ],
+      "referralDiscounts": [],
+      "referralTypeDiscounts": {},
+      "studentSchoolDiscounts": {}
     }
   ],
   "anxietyScenario": {
     "assumedOverLessonCount": 3,
     "assumedSkillRetestCount": 1,
     "assumedGraduationRetestCount": 1,
-    "assumedProvisionalWrittenRetestCount": 1
+    "assumedProvisionalWrittenRetestCount": 1,
+    "overLessonChoiceMax": 10
   },
-  "updatedAt": "2026-08-20T10:44:14.148Z"
+  "updatedAt": "2026-12-09T00:00:00.000Z",
+  "studentSchools": [],
+  "referralTypes": [
+    {
+      "id": "referral-family",
+      "name": "家族からの紹介"
+    },
+    {
+      "id": "referral-alumni",
+      "name": "卒業生からの紹介"
+    },
+    {
+      "id": "referral-club",
+      "name": "部活・サークルからの紹介"
+    }
+  ],
+  "guaranteeTiers": [
+    {
+      "id": "age-25",
+      "label": "25歳以下",
+      "price": 27500,
+      "atOnly": false
+    },
+    {
+      "id": "age-35",
+      "label": "26〜35歳",
+      "price": 33000,
+      "atOnly": false
+    },
+    {
+      "id": "age-45",
+      "label": "36〜45歳",
+      "price": 44000,
+      "atOnly": false
+    },
+    {
+      "id": "age-70",
+      "label": "46〜70歳",
+      "price": 55000,
+      "atOnly": true
+    }
+  ]
 }

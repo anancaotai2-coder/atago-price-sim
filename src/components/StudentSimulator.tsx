@@ -51,7 +51,10 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
       attribute === "student" && studentCategory === "university"
         ? data.studentSchools.find((s) => s.id === studentSchoolId)
         : undefined;
-    return found ? { schoolId: found.id, schoolName: found.name } : { schoolId: null, schoolName: null };
+    const category = attribute === "student" ? studentCategory : null;
+    return found
+      ? { schoolId: found.id, schoolName: found.name, category }
+      : { schoolId: null, schoolName: null, category };
   }, [data, attribute, studentCategory, studentSchoolId]);
 
   const target = data.schools.find((s) => s.isTarget);

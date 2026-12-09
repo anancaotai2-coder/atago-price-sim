@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import {
   AnxietyScenario,
   ApplicabilityFlags,
+  CAMPAIGN_AUDIENCE_LABELS,
+  CampaignAudience,
   GuaranteeTier,
   PriceData,
   School,
@@ -453,7 +455,31 @@ export default function AdminPage() {
                     <TextField label="キャンペーン名（例：夏の入校応援キャンペーン）" value={campaign.label} onChange={(v) => updateCampaign(school.id, campaign.id, { label: v })} />
                     <NumberField label="無料クーポン（技能オーバー分）" unit="枚" value={campaign.freeCouponCount} onChange={(v) => updateCampaign(school.id, campaign.id, { freeCouponCount: v })} />
                     <NumberField label="再検定プレゼント" unit="回" value={campaign.freeRetestCount} onChange={(v) => updateCampaign(school.id, campaign.id, { freeRetestCount: v })} />
-                    <NumberField label="その他の割引額" unit="円" value={campaign.extraDiscount} onChange={(v) => updateCampaign(school.id, campaign.id, { extraDiscount: v })} />
+                    <NumberField label="割引額（AT）" unit="円" value={campaign.extraDiscount} onChange={(v) => updateCampaign(school.id, campaign.id, { extraDiscount: v })} />
+                    <NumberField label="割引額（MT）" unit="円" value={campaign.extraDiscountMT} onChange={(v) => updateCampaign(school.id, campaign.id, { extraDiscountMT: v })} />
+                    <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                      対象者
+                      <select
+                        value={campaign.audience}
+                        onChange={(e) => updateCampaign(school.id, campaign.id, { audience: e.target.value as CampaignAudience })}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      >
+                        {(Object.keys(CAMPAIGN_AUDIENCE_LABELS) as CampaignAudience[]).map((key) => (
+                          <option key={key} value={key}>
+                            {CAMPAIGN_AUDIENCE_LABELS[key]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-2 self-end pb-2 text-xs font-medium text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={campaign.nightFree}
+                        onChange={(e) => updateCampaign(school.id, campaign.id, { nightFree: e.target.checked })}
+                        className="h-4 w-4 accent-emerald-700"
+                      />
+                      夜間料金を無料にする
+                    </label>
                   </div>
                   <div className="mt-2">
                     <TextField

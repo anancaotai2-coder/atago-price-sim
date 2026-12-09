@@ -84,11 +84,12 @@ function referralCodeOf(a: Answers): ReferralCode | null {
 
 // リストの大学・専門学校を選んだときだけ学校別の割引を使う。高校生・その他の学校・一般は null。
 function studentInfoOf(a: Answers, data: PriceData): StudentInfo {
+  const category = a.attribute === "student" ? a.studentCategory : null;
   if (a.attribute !== "student" || a.studentCategory !== "university" || !a.studentSchoolId) {
-    return { schoolId: null, schoolName: null };
+    return { schoolId: null, schoolName: null, category };
   }
   const found = data.studentSchools.find((s) => s.id === a.studentSchoolId);
-  return found ? { schoolId: found.id, schoolName: found.name } : { schoolId: null, schoolName: null };
+  return found ? { schoolId: found.id, schoolName: found.name, category } : { schoolId: null, schoolName: null, category };
 }
 
 interface QuestionOption {

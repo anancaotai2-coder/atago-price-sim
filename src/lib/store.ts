@@ -10,7 +10,7 @@ import {
   defaultReferralTypes,
 } from "./pricing";
 
-type LegacyCampaign = Omit<SchoolCampaign, "id" | "enabled" | "applicability">;
+type LegacyCampaign = Omit<SchoolCampaign, "id" | "enabled" | "applicability" | "audience" | "extraDiscountMT" | "nightFree">;
 
 const DATA_FILE = path.join(process.cwd(), "data", "schools.json");
 const BLOB_PATHNAME = "schools.json";
@@ -193,7 +193,15 @@ function normalize(data: PriceData): PriceData {
         (legacy && (legacy.label || legacy.freeCouponCount || legacy.freeRetestCount || legacy.extraDiscount)
           ? [{ id: `${school.id}-campaign-1`, enabled: true, ...legacy, applicability: defaultApplicability() }]
           : [])
-      ).map((c) => ({ ...c, applicability: normalizeApplicability(c.applicability), note: c.note ?? "" }));
+      ).map((c) => ({
+        ...c,
+        applicability: normalizeApplicability(c.applicability),
+        note: c.note ?? "",
+        // 対象者・MT割引額・夜間無料が無い古いデータは「全員・ATと同額・夜間無料なし」として扱う。
+        audience: c.audience ?? "all",
+        extraDiscountMT: c.extraDiscountMT ?? c.extraDiscount,
+        nightFree: c.nightFree ?? false,
+      }));
       return {
         ...school,
         campaigns,

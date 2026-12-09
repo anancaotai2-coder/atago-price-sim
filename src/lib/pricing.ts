@@ -53,15 +53,44 @@ export interface SchoolPricing {
   discountNote: string;
 }
 
+// キャンペーンの対象者。高校生限定・大学生/専門学生限定などのキャンペーンを表すために使う。
+export type CampaignAudience = "all" | "student" | "highschool" | "university";
+
+export const CAMPAIGN_AUDIENCE_LABELS: Record<CampaignAudience, string> = {
+  all: "全員",
+  student: "学生のみ",
+  highschool: "高校生のみ",
+  university: "大学生・専門学生のみ",
+};
+
 export interface SchoolCampaign {
   id: string;
   enabled: boolean;
   label: string;
+  audience: CampaignAudience;
   freeCouponCount: number;
   freeRetestCount: number;
+  // 割引額（AT）。
   extraDiscount: number;
+  // 割引額（MT）。ATと金額が違うキャンペーンがあるため別に持つ。
+  extraDiscountMT: number;
+  // 夜間料金を無料にするキャンペーンか（例：高校生は夜間料割引）。
+  nightFree: boolean;
   applicability: ApplicabilityFlags;
   note: string;
+}
+
+export function matchesAudience(audience: CampaignAudience, attribute: Attribute, student: StudentInfo): boolean {
+  switch (audience) {
+    case "all":
+      return true;
+    case "student":
+      return attribute === "student";
+    case "highschool":
+      return attribute === "student" && student.category === "highschool";
+    case "university":
+      return attribute === "student" && student.category === "university";
+  }
 }
 
 // 紹介の種類（例：家族からの紹介）。全校共通の選択肢で、割引額は教習所ごとに設定する。
@@ -201,9 +230,12 @@ export function createBlankCampaign(id: string): SchoolCampaign {
     id,
     enabled: true,
     label: "",
+    audience: "all",
     freeCouponCount: 0,
     freeRetestCount: 0,
     extraDiscount: 0,
+    extraDiscountMT: 0,
+    nightFree: false,
     applicability: defaultApplicability(),
     note: "",
   };
@@ -217,10 +249,14 @@ export interface BreakdownItem {
 }
 
 // 学生の詳細。大学・専門学校をリストから選んだ場合だけ schoolId が入る（高校生・その他の学校は null）。
+// category は学生の区分（一般は null）。高校生限定キャンペーンなどの判定に使う。
 export interface StudentInfo {
   schoolId: string | null;
   schoolName: string | null;
+  category: StudentCategory | null;
 }
+
+export type StudentCategory = "university" | "highschool";
 
 export function isStudentNightFree(school: School, attribute: Attribute): boolean {
   return attribute === "student" && school.pricing.studentNightFree && school.pricing.nightSurcharge > 0;
@@ -253,7 +289,7 @@ export function calcSchoolPrice(
   safetyPack: SafetyPackChoice,
   scenario: AnxietyScenario,
   referral: ReferralType | null,
-  student: StudentInfo = { schoolId: null, schoolName: null },
+  student: StudentInfo = { schoolId: null, schoolName: null, category: null },
   referralCode: ReferralCode | null = null
 ): PatternResult {
   const p = school.pricing;
@@ -263,7 +299,12 @@ export function calcSchoolPrice(
   const fixedCode = school.isTarget ? referralCode : null;
   const activeCampaigns = fixedCode
     ? []
-    : school.campaigns.filter((c) => c.enabled && isApplicable(c.applicability, pattern, safetyOn));
+    : school.campaigns.filter(
+        (c) =>
+          c.enabled &&
+          isApplicable(c.applicability, pattern, safetyOn) &&
+          matchesAudience(c.audience, attribute, student)
+      );
   const couponCount = activeCampaigns.reduce((sum, c) => sum + c.freeCouponCount, 0);
   const retestCount = activeCampaigns.reduce((sum, c) => sum + c.freeRetestCount, 0);
   const breakdown: BreakdownItem[] = [];
@@ -326,8 +367,11 @@ export function calcSchoolPrice(
   }
 
   if (night && p.nightSurcharge) {
+    const nightFreeCampaign = activeCampaigns.find((c) => c.nightFree);
     if (isStudentNightFree(school, attribute)) {
       breakdown.push({ label: "夜間料金（学生は無料）", amount: 0, free: true });
+    } else if (nightFreeCampaign) {
+      breakdown.push({ label: `夜間料金（${nightFreeCampaign.label || "キャンペーン"}で無料）`, amount: 0, free: true });
     } else {
       breakdown.push({ label: "夜間料金加算", amount: p.nightSurcharge });
     }
@@ -343,8 +387,9 @@ export function calcSchoolPrice(
   }
 
   for (const c of activeCampaigns) {
-    if (c.extraDiscount) {
-      breakdown.push({ label: c.label || "キャンペーン割引", amount: -c.extraDiscount });
+    const discount = license === "AT" ? c.extraDiscount : c.extraDiscountMT;
+    if (discount) {
+      breakdown.push({ label: c.label || "キャンペーン割引", amount: -discount });
     }
   }
 
