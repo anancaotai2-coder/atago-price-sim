@@ -10,7 +10,7 @@ import {
   defaultReferralTypes,
 } from "./pricing";
 
-type LegacyCampaign = Omit<SchoolCampaign, "id" | "enabled" | "applicability" | "audience" | "extraDiscountMT" | "nightFree">;
+type LegacyCampaign = Omit<SchoolCampaign, "id" | "enabled" | "applicability" | "audience" | "extraDiscountMT" | "nightFree" | "nightDiscount">;
 
 const DATA_FILE = path.join(process.cwd(), "data", "schools.json");
 const BLOB_PATHNAME = "schools.json";
@@ -201,6 +201,7 @@ function normalize(data: PriceData): PriceData {
         audience: c.audience ?? "all",
         extraDiscountMT: c.extraDiscountMT ?? c.extraDiscount,
         nightFree: c.nightFree ?? false,
+        nightDiscount: c.nightDiscount ?? 0,
       }));
       return {
         ...school,

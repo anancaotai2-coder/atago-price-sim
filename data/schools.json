@@ -19,7 +19,7 @@
         "freeSkillRetestCount": 0,
         "freeGraduationRetestCount": 0,
         "freeProvisionalWrittenRetestCount": 0,
-        "studentDiscount": 5000,
+        "studentDiscount": 0,
         "safeCourseSurcharge": 0,
         "studentDiscountApplicability": {
           "fast": false,
@@ -30,7 +30,62 @@
         "pricingNote": "",
         "discountNote": ""
       },
-      "campaigns": [],
+      "campaigns": [
+        {
+          "id": "atago-campaign-hs2026",
+          "enabled": true,
+          "label": "高校生限定 超目玉特典プラン",
+          "audience": "highschool",
+          "freeCouponCount": 0,
+          "freeRetestCount": 0,
+          "extraDiscount": 2530,
+          "extraDiscountMT": 2530,
+          "nightFree": false,
+          "nightDiscount": 0,
+          "applicability": {
+            "fast": true,
+            "normal": true,
+            "safetyPack": true
+          },
+          "note": "あたご：高校生特別料金 AT333,325円／MT351,145円（R8.10/1〜R9.3/31、通学生徒限定）。選べる安心オプション（追加技能3時限5,500円／5時限11,000円）、校内食堂のお食事券などの特典あり。"
+        },
+        {
+          "id": "atago-campaign-general-autumn2026",
+          "enabled": true,
+          "label": "秋の得々免許キャンペーン（社会人）",
+          "audience": "general",
+          "freeCouponCount": 0,
+          "freeRetestCount": 0,
+          "extraDiscount": 0,
+          "extraDiscountMT": 0,
+          "nightFree": false,
+          "nightDiscount": 17500,
+          "applicability": {
+            "fast": true,
+            "normal": true,
+            "safetyPack": true
+          },
+          "note": "あたご：社会人は夜間教習料金27,500円→10,000円（または補習1時限無料）。R8.10/1〜12/28入校の方。十八親和銀行・自衛隊・市役所生協・ララサービス・大島造船の特約店からの入校は対象外。"
+        },
+        {
+          "id": "atago-campaign-univ-autumn2026",
+          "enabled": true,
+          "label": "秋の得々免許キャンペーン（大学生・専門学生）",
+          "audience": "university",
+          "freeCouponCount": 0,
+          "freeRetestCount": 0,
+          "extraDiscount": 0,
+          "extraDiscountMT": 0,
+          "nightFree": false,
+          "nightDiscount": 0,
+          "applicability": {
+            "fast": true,
+            "normal": true,
+            "safetyPack": true
+          },
+          "note": "あたご：大学生・専門学生は補習3時限無料（17,820円相当）、Amazonギフト券最大18,000円分。R8.10/1〜12/28入校の方。大学生協等の特約店からの入校も対象。"
+        }
+      ],
       "referralDiscounts": [
         {
           "id": "referral-1790853170837-ozq54o",
@@ -92,7 +147,8 @@
             "normal": true,
             "safetyPack": false
           },
-          "note": "本原：高校生特別料金 AT331,000円／MT348,800円（2027年3月30日までの入校）。補習チケット3枚（安心パック3）または高特10プランを選べます。"
+          "note": "本原：高校生特別料金 AT331,000円／MT348,800円（2027年3月30日までの入校）。補習チケット3枚（安心パック3）または高特10プランを選べます。",
+          "nightDiscount": 0
         }
       ],
       "referralDiscounts": [],
@@ -145,7 +201,8 @@
             "normal": true,
             "safetyPack": false
           },
-          "note": "浦上：高校生は夜間料27,500円割引・補習料3回分サービス（2026年10月〜2027年3月の入校）。"
+          "note": "浦上：高校生は夜間料27,500円割引・補習料3回分サービス（2026年10月〜2027年3月の入校）。",
+          "nightDiscount": 0
         }
       ],
       "referralDiscounts": [],

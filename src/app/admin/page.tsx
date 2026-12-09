@@ -471,6 +471,7 @@ export default function AdminPage() {
                         ))}
                       </select>
                     </label>
+                    <NumberField label="夜間料金の割引額（夜間を選んだときだけ）" unit="円" value={campaign.nightDiscount} onChange={(v) => updateCampaign(school.id, campaign.id, { nightDiscount: v })} />
                     <label className="flex items-center gap-2 self-end pb-2 text-xs font-medium text-slate-600">
                       <input
                         type="checkbox"

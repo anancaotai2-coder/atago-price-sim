@@ -54,10 +54,11 @@ export interface SchoolPricing {
 }
 
 // キャンペーンの対象者。高校生限定・大学生/専門学生限定などのキャンペーンを表すために使う。
-export type CampaignAudience = "all" | "student" | "highschool" | "university";
+export type CampaignAudience = "all" | "general" | "student" | "highschool" | "university";
 
 export const CAMPAIGN_AUDIENCE_LABELS: Record<CampaignAudience, string> = {
   all: "全員",
+  general: "一般（社会人）のみ",
   student: "学生のみ",
   highschool: "高校生のみ",
   university: "大学生・専門学生のみ",
@@ -76,6 +77,8 @@ export interface SchoolCampaign {
   extraDiscountMT: number;
   // 夜間料金を無料にするキャンペーンか（例：高校生は夜間料割引）。
   nightFree: boolean;
+  // 夜間料金の一部割引額（例：社会人は夜間料金27,500円→10,000円で17,500円引き）。夜間を選んだときだけ効く。
+  nightDiscount: number;
   applicability: ApplicabilityFlags;
   note: string;
 }
@@ -84,6 +87,8 @@ export function matchesAudience(audience: CampaignAudience, attribute: Attribute
   switch (audience) {
     case "all":
       return true;
+    case "general":
+      return attribute === "general";
     case "student":
       return attribute === "student";
     case "highschool":
@@ -236,6 +241,7 @@ export function createBlankCampaign(id: string): SchoolCampaign {
     extraDiscount: 0,
     extraDiscountMT: 0,
     nightFree: false,
+    nightDiscount: 0,
     applicability: defaultApplicability(),
     note: "",
   };
@@ -383,6 +389,17 @@ export function calcSchoolPrice(
     if (amount) {
       const label = student.schoolId ? `学生割引（${student.schoolName ?? ""}）` : "学生割引";
       breakdown.push({ label, amount: -amount });
+    }
+  }
+
+  // 夜間料金が実際にかかっている（無料扱いでない）ときだけ、夜間料金の一部割引を効かせる。
+  const nightCharged = breakdown.some((item) => item.label === "夜間料金加算");
+  let nightDiscountLeft = nightCharged ? p.nightSurcharge : 0;
+  for (const c of activeCampaigns) {
+    const nightDiscount = Math.min(c.nightDiscount, nightDiscountLeft);
+    if (nightDiscount > 0) {
+      nightDiscountLeft -= nightDiscount;
+      breakdown.push({ label: `${c.label || "キャンペーン"}（夜間料金割引）`, amount: -nightDiscount });
     }
   }
 
