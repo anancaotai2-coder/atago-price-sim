@@ -23,7 +23,12 @@ function formatYen(amount: number): string {
 const PATTERN_ORDER: PatternId[] = ["fast", "normal"];
 
 export default function StudentSimulator({ data }: { data: PriceData }) {
-  const [pattern, setPattern] = useState<PatternId>("normal");
+  const [selectedPattern, setPattern] = useState<PatternId>("normal");
+  // スピードコースの期間外は質問を出さず、全員「スピードコースなし」で計算する。
+  const speedCourseEnabled = data.speedCourseEnabled;
+  const pattern: PatternId = speedCourseEnabled ? selectedPattern : "normal";
+  // 質問番号はスピードコースの有無でずれるため、出ている質問だけで数える。
+  const qNo = (n: number) => (speedCourseEnabled ? n : n - 1);
   const [attribute, setAttribute] = useState<Attribute>("general");
   const [studentCategory, setStudentCategory] = useState<"university" | "highschool">("university");
   // 空文字は「その他の学校」（通常の学生割引を使う）。
@@ -91,30 +96,34 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
       </header>
 
       <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-        <p className="mb-3 text-sm font-semibold text-slate-700">1. スピードコースをつけますか？</p>
-        <p className="mb-3 -mt-2 text-xs text-slate-500">{SPEED_COURSE_DESCRIPTION}</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {PATTERN_ORDER.map((id) => {
-            const label = PATTERN_LABELS[id];
-            const active = pattern === id;
-            return (
-              <button
-                key={id}
-                onClick={() => setPattern(id)}
-                className={`rounded-xl border px-4 py-3 text-left transition ${
-                  active
-                    ? "border-emerald-700 bg-emerald-50 ring-2 ring-emerald-700"
-                    : "border-slate-200 bg-white hover:border-emerald-300"
-                }`}
-              >
-                <p className="font-semibold text-slate-900">{label.title}</p>
-                <p className="mt-1 text-xs text-slate-500">{label.subtitle}</p>
-              </button>
-            );
-          })}
-        </div>
+        {speedCourseEnabled && (
+          <>
+            <p className="mb-3 text-sm font-semibold text-slate-700">1. スピードコースをつけますか？</p>
+            <p className="mb-3 -mt-2 text-xs text-slate-500">{SPEED_COURSE_DESCRIPTION}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {PATTERN_ORDER.map((id) => {
+                const label = PATTERN_LABELS[id];
+                const active = pattern === id;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => setPattern(id)}
+                    className={`rounded-xl border px-4 py-3 text-left transition ${
+                      active
+                        ? "border-emerald-700 bg-emerald-50 ring-2 ring-emerald-700"
+                        : "border-slate-200 bg-white hover:border-emerald-300"
+                    }`}
+                  >
+                    <p className="font-semibold text-slate-900">{label.title}</p>
+                    <p className="mt-1 text-xs text-slate-500">{label.subtitle}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
 
-        <p className="mb-3 mt-6 text-sm font-semibold text-slate-700">2. 安心保証コースをつけますか？</p>
+        <p className={`mb-3 text-sm font-semibold text-slate-700 ${speedCourseEnabled ? "mt-6" : ""}`}>{qNo(2)}. 安心保証コースをつけますか？</p>
         <p className="mb-3 -mt-2 text-xs text-slate-500">
           技能教習が延びたり、検定に落ちてしまっても追加料金がかからないコースです。料金は年齢によって変わります（高校生は対象外です）。
         </p>
@@ -182,7 +191,7 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
           <p className="mt-2 text-xs text-slate-500">71歳以上の方は安心保証コースの対象外のため、保証なしで計算しています。</p>
         )}
 
-        <p className="mb-3 mt-6 text-sm font-semibold text-slate-700">3. あなたについて教えてください</p>
+        <p className="mb-3 mt-6 text-sm font-semibold text-slate-700">{qNo(3)}. あなたについて教えてください</p>
         <div className="flex flex-wrap gap-4">
           <div className="flex overflow-hidden rounded-lg border border-slate-200">
             {(
@@ -269,7 +278,7 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
 
         {data.referralTypes.length > 0 && (
           <>
-            <p className="mb-3 mt-6 text-sm font-semibold text-slate-700">4. 紹介者はいますか？</p>
+            <p className="mb-3 mt-6 text-sm font-semibold text-slate-700">{qNo(4)}. 紹介者はいますか？</p>
             <div className="flex flex-wrap gap-2">
               {[{ id: null, name: "いない" }, ...data.referralTypes].map((r) => (
                 <button

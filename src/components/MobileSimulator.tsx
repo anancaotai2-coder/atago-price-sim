@@ -200,6 +200,8 @@ function buildQuestions(data: PriceData): Question[] {
       title: "スピードコースをつけますか？",
       description: SPEED_COURSE_DESCRIPTION,
       summaryLabel: "スピードコース",
+      // 夏・冬の期間限定。期間外（管理画面でOFF）は聞かずに「スピードコースなし」で計算する。
+      when: () => data.speedCourseEnabled,
       options: (["fast", "normal"] as PatternId[]).map((id) => ({
         value: id,
         label: PATTERN_LABELS[id].title,
@@ -540,7 +542,7 @@ function Result({
         school,
         result: calcSchoolPrice(
           school,
-          answers.pattern ?? "normal",
+          (data.speedCourseEnabled && answers.pattern) || "normal",
           license,
           answers.attribute ?? "general",
           answers.night ?? false,

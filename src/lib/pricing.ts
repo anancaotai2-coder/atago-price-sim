@@ -200,6 +200,9 @@ export interface PriceData {
   referralTypes: ReferralType[];
   guaranteeTiers: GuaranteeTier[];
   anxietyScenario: AnxietyScenario;
+  // スピードコースの受付中か。あたごは夏・冬の期間限定で開催するため、期間外はOFFにして質問を出さない。
+  // OFFの間は全員「スピードコースなし」で計算する。
+  speedCourseEnabled: boolean;
   updatedAt: string;
 }
 

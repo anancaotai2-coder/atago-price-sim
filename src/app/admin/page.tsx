@@ -163,6 +163,31 @@ export default function AdminPage() {
       </header>
 
       <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="font-bold text-slate-900">スピードコースの受付</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              夏・冬の開催期間だけONにしてください。OFFの間は生徒用ページ・スマホ版で「スピードコースをつけますか？」の質問を出さず、全員「スピードコースなし」で計算します。
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={data.speedCourseEnabled}
+            onClick={() => setData((prev) => (prev ? { ...prev, speedCourseEnabled: !prev.speedCourseEnabled } : prev))}
+            className={`flex shrink-0 items-center gap-2 rounded-full px-1 py-1 pr-3 text-sm font-semibold transition ${
+              data.speedCourseEnabled ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-600"
+            }`}
+          >
+            <span
+              className={`h-6 w-6 rounded-full bg-white shadow transition ${data.speedCourseEnabled ? "order-last" : ""}`}
+            />
+            {data.speedCourseEnabled ? "受付中（ON）" : "期間外（OFF）"}
+          </button>
+        </div>
+      </section>
+
+      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <h2 className="font-bold text-slate-900">安心保証コース（当校）</h2>
         <p className="mt-1 text-xs text-slate-500">
           生徒が「安心保証コースをつける」を選び、年齢を答えたときの当校の料金です。高校生・71歳以上には出ません。

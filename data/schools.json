@@ -238,6 +238,7 @@
     "assumedProvisionalWrittenRetestCount": 1,
     "overLessonChoiceMax": 10
   },
+  "speedCourseEnabled": false,
   "updatedAt": "2026-12-09T00:00:00.000Z",
   "studentSchools": [
     {
