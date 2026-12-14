@@ -27,8 +27,10 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
   // スピードコースの期間外は質問を出さず、全員「スピードコースなし」で計算する。
   const speedCourseEnabled = data.speedCourseEnabled;
   const pattern: PatternId = speedCourseEnabled ? selectedPattern : "normal";
-  // 質問番号はスピードコースの有無でずれるため、出ている質問だけで数える。
-  const qNo = (n: number) => (speedCourseEnabled ? n : n - 1);
+  // 安心保証コースの期間外は質問を出さず、全員「安心保証コースなし」で計算する。
+  const guaranteeCourseEnabled = data.guaranteeCourseEnabled;
+  // 質問番号はスピードコース・安心保証コースの有無でずれるため、出ている質問だけで数える。
+  const qNo = (n: number) => n - Number(!speedCourseEnabled) - Number(n > 2 && !guaranteeCourseEnabled);
   const [attribute, setAttribute] = useState<Attribute>("general");
   const [studentCategory, setStudentCategory] = useState<"university" | "highschool">("university");
   // 空文字は「その他の学校」（通常の学生割引を使う）。
@@ -48,8 +50,8 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
   const isHighSchool = attribute === "student" && studentCategory === "highschool";
   const safetyPack: SafetyPackChoice = useMemo(() => {
     const tier = data.guaranteeTiers.find((t) => t.id === guaranteeAge) ?? null;
-    return { enabled: safetyPackEnabled && !isHighSchool && !!tier, tier };
-  }, [data, safetyPackEnabled, isHighSchool, guaranteeAge]);
+    return { enabled: guaranteeCourseEnabled && safetyPackEnabled && !isHighSchool && !!tier, tier };
+  }, [data, guaranteeCourseEnabled, safetyPackEnabled, isHighSchool, guaranteeAge]);
 
   const student: StudentInfo = useMemo(() => {
     const found =
@@ -123,75 +125,81 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
           </>
         )}
 
-        <p className={`mb-3 text-sm font-semibold text-slate-700 ${speedCourseEnabled ? "mt-6" : ""}`}>{qNo(2)}. 安心保証コースをつけますか？</p>
-        <p className="mb-3 -mt-2 text-xs text-slate-500">
-          技能教習が延びたり、検定に落ちてしまっても追加料金がかからないコースです。料金は年齢によって変わります（高校生は対象外です）。
-        </p>
-        <div className="mb-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800 ring-1 ring-emerald-100">
-            <span className="font-semibold">保証の対象：</span>
-            {GUARANTEE_COVERAGE.covered.join("、")}
-          </p>
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-600 ring-1 ring-slate-200">
-            <span className="font-semibold">保証の対象外：</span>
-            {GUARANTEE_COVERAGE.notCovered.join("、")}
-          </p>
-        </div>
-        {isHighSchool ? (
-          <p className="rounded-lg bg-slate-50 px-4 py-2 text-sm text-slate-500 ring-1 ring-slate-200">
-            高校生の方は安心保証コースの対象外のため、保証なしで計算しています。
-          </p>
-        ) : (
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex overflow-hidden rounded-lg border border-slate-200">
-              {(
-                [
-                  [false, "つけない"],
-                  [true, "つける"],
-                ] as [boolean, string][]
-              ).map(([value, label]) => (
-                <button
-                  key={String(value)}
-                  onClick={() => setSafetyPackEnabled(value)}
-                  className={`px-4 py-2 text-sm font-medium transition ${
-                    safetyPackEnabled === value
-                      ? "bg-emerald-700 text-white"
-                      : "bg-white text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+        {guaranteeCourseEnabled && (
+          <>
+            <p className={`mb-3 text-sm font-semibold text-slate-700 ${speedCourseEnabled ? "mt-6" : ""}`}>{qNo(2)}. 安心保証コースをつけますか？</p>
+            <p className="mb-3 -mt-2 text-xs text-slate-500">
+              技能教習が延びたり、検定に落ちてしまっても追加料金がかからないコースです。料金は年齢によって変わります（高校生は対象外です）。
+            </p>
+            <div className="mb-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+              <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800 ring-1 ring-emerald-100">
+                <span className="font-semibold">保証の対象：</span>
+                {GUARANTEE_COVERAGE.covered.join("、")}
+              </p>
+              <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-600 ring-1 ring-slate-200">
+                <span className="font-semibold">保証の対象外：</span>
+                {GUARANTEE_COVERAGE.notCovered.join("、")}
+              </p>
             </div>
-
-            {safetyPackEnabled && (
-              <label className="flex items-center gap-2 text-sm text-slate-600">
-                入校時の年齢
-                <select
-                  value={guaranteeAge}
-                  onChange={(e) => setGuaranteeAge(e.target.value)}
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
-                >
-                  <option value="" disabled hidden>
-                    選択してください
-                  </option>
-                  {data.guaranteeTiers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}：{formatYen(t.price)}
-                      {t.atOnly ? "（AT限定）" : ""}
-                    </option>
+            {isHighSchool ? (
+              <p className="rounded-lg bg-slate-50 px-4 py-2 text-sm text-slate-500 ring-1 ring-slate-200">
+                高校生の方は安心保証コースの対象外のため、保証なしで計算しています。
+              </p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex overflow-hidden rounded-lg border border-slate-200">
+                  {(
+                    [
+                      [false, "つけない"],
+                      [true, "つける"],
+                    ] as [boolean, string][]
+                  ).map(([value, label]) => (
+                    <button
+                      key={String(value)}
+                      onClick={() => setSafetyPackEnabled(value)}
+                      className={`px-4 py-2 text-sm font-medium transition ${
+                        safetyPackEnabled === value
+                          ? "bg-emerald-700 text-white"
+                          : "bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {label}
+                    </button>
                   ))}
-                  <option value="over-70">71歳以上（対象外）</option>
-                </select>
-              </label>
+                </div>
+
+                {safetyPackEnabled && (
+                  <label className="flex items-center gap-2 text-sm text-slate-600">
+                    入校時の年齢
+                    <select
+                      value={guaranteeAge}
+                      onChange={(e) => setGuaranteeAge(e.target.value)}
+                      className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                    >
+                      <option value="" disabled hidden>
+                        選択してください
+                      </option>
+                      {data.guaranteeTiers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}：{formatYen(t.price)}
+                          {t.atOnly ? "（AT限定）" : ""}
+                        </option>
+                      ))}
+                      <option value="over-70">71歳以上（対象外）</option>
+                    </select>
+                  </label>
+                )}
+              </div>
             )}
-          </div>
-        )}
-        {!isHighSchool && safetyPackEnabled && guaranteeAge === "over-70" && (
-          <p className="mt-2 text-xs text-slate-500">71歳以上の方は安心保証コースの対象外のため、保証なしで計算しています。</p>
+            {!isHighSchool && safetyPackEnabled && guaranteeAge === "over-70" && (
+              <p className="mt-2 text-xs text-slate-500">71歳以上の方は安心保証コースの対象外のため、保証なしで計算しています。</p>
+            )}
+          </>
         )}
 
-        <p className="mb-3 mt-6 text-sm font-semibold text-slate-700">{qNo(3)}. あなたについて教えてください</p>
+        <p className={`mb-3 text-sm font-semibold text-slate-700 ${speedCourseEnabled || guaranteeCourseEnabled ? "mt-6" : ""}`}>
+          {qNo(3)}. あなたについて教えてください
+        </p>
         <div className="flex flex-wrap gap-4">
           <div className="flex overflow-hidden rounded-lg border border-slate-200">
             {(

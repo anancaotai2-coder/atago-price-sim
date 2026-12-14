@@ -162,29 +162,21 @@ export default function AdminPage() {
         </p>
       </header>
 
-      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="font-bold text-slate-900">スピードコースの受付</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              夏・冬の開催期間だけONにしてください。OFFの間は生徒用ページ・スマホ版で「スピードコースをつけますか？」の質問を出さず、全員「スピードコースなし」で計算します。
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={data.speedCourseEnabled}
-            onClick={() => setData((prev) => (prev ? { ...prev, speedCourseEnabled: !prev.speedCourseEnabled } : prev))}
-            className={`flex shrink-0 items-center gap-2 rounded-full px-1 py-1 pr-3 text-sm font-semibold transition ${
-              data.speedCourseEnabled ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-600"
-            }`}
-          >
-            <span
-              className={`h-6 w-6 rounded-full bg-white shadow transition ${data.speedCourseEnabled ? "order-last" : ""}`}
-            />
-            {data.speedCourseEnabled ? "受付中（ON）" : "期間外（OFF）"}
-          </button>
-        </div>
+      <section className="flex flex-col gap-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+        <CourseToggle
+          title="スピードコースの受付"
+          description="夏・冬の開催期間だけONにしてください。OFFの間は生徒用ページ・スマホ版で「スピードコースをつけますか？」の質問を出さず、全員「スピードコースなし」で計算します。"
+          enabled={data.speedCourseEnabled}
+          onToggle={() => setData((prev) => (prev ? { ...prev, speedCourseEnabled: !prev.speedCourseEnabled } : prev))}
+        />
+        <CourseToggle
+          title="安心保証コースの受付"
+          description="OFFの間は生徒用ページ・スマホ版で「安心保証コースをつけますか？」と年齢の質問を出さず、全員「安心保証コースなし」で計算します。料金の設定（下の「安心保証コース（当校）」）はOFFでも残ります。"
+          enabled={data.guaranteeCourseEnabled}
+          onToggle={() =>
+            setData((prev) => (prev ? { ...prev, guaranteeCourseEnabled: !prev.guaranteeCourseEnabled } : prev))
+          }
+        />
       </section>
 
       <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
@@ -729,5 +721,40 @@ function NamedDiscountList({
         {addLabel}
       </button>
     </section>
+  );
+}
+
+// 期間限定のコース（スピードコース・安心保証コース）の受付ON/OFFスイッチ。
+function CourseToggle({
+  title,
+  description,
+  enabled,
+  onToggle,
+}: {
+  title: string;
+  description: string;
+  enabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <h2 className="font-bold text-slate-900">{title}</h2>
+        <p className="mt-1 text-xs text-slate-500">{description}</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label={title}
+        onClick={onToggle}
+        className={`flex shrink-0 items-center gap-2 rounded-full px-1 py-1 pr-3 text-sm font-semibold transition ${
+          enabled ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-600"
+        }`}
+      >
+        <span className={`h-6 w-6 rounded-full bg-white shadow transition ${enabled ? "order-last" : ""}`} />
+        {enabled ? "受付中（ON）" : "期間外（OFF）"}
+      </button>
+    </div>
   );
 }

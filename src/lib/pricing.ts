@@ -203,6 +203,8 @@ export interface PriceData {
   // スピードコースの受付中か。あたごは夏・冬の期間限定で開催するため、期間外はOFFにして質問を出さない。
   // OFFの間は全員「スピードコースなし」で計算する。
   speedCourseEnabled: boolean;
+  // 安心保証コースの受付中か。OFFの間は質問を出さず、全員「安心保証コースなし」で計算する。
+  guaranteeCourseEnabled: boolean;
   updatedAt: string;
 }
 

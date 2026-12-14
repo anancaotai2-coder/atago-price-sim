@@ -62,15 +62,15 @@ const OTHER_SCHOOL = "other";
 // 安心保証コースの年齢の選択肢の最後に付ける「71歳以上（対象外）」。
 const OVER_AGE = "over-70";
 
-// 高校生は安心保証コースの対象外なので、つける／つけないの質問自体を出さない。
-function canChooseGuarantee(a: Answers): boolean {
-  return !(a.attribute === "student" && a.studentCategory === "highschool");
+// 安心保証コースの受付期間外（管理画面でOFF）や、対象外の高校生には、つける／つけないの質問自体を出さない。
+function canChooseGuarantee(a: Answers, data: PriceData): boolean {
+  return data.guaranteeCourseEnabled && !(a.attribute === "student" && a.studentCategory === "highschool");
 }
 
 // 実際に計算へ使う安心保証コースの選択。対象外の人や71歳以上は「つけない」扱い。
 function safetyPackOf(a: Answers, data: PriceData): SafetyPackChoice {
   const tier = data.guaranteeTiers.find((t) => t.id === a.guaranteeAge) ?? null;
-  return { enabled: canChooseGuarantee(a) && a.safetyPack === true && !!tier, tier };
+  return { enabled: canChooseGuarantee(a, data) && a.safetyPack === true && !!tier, tier };
 }
 
 function isClubReferral(a: Answers): boolean {
@@ -231,7 +231,7 @@ function buildQuestions(data: PriceData): Question[] {
       title: "安心保証コースをつけますか？",
       description: "技能教習が延びたり、検定に落ちてしまっても追加料金がかからないコースです。料金は年齢によって変わります。",
       summaryLabel: "安心保証コース",
-      when: canChooseGuarantee,
+      when: (a) => canChooseGuarantee(a, data),
       extra: <GuaranteeCoverage />,
       options: [
         { value: true, label: "つける", sub: "次の質問で年齢を選びます" },
@@ -243,7 +243,7 @@ function buildQuestions(data: PriceData): Question[] {
       title: "入校時の年齢を教えてください",
       description: "安心保証コースの料金は年齢によって変わります。",
       summaryLabel: "年齢",
-      when: (a) => canChooseGuarantee(a) && a.safetyPack === true,
+      when: (a) => canChooseGuarantee(a, data) && a.safetyPack === true,
       callout: (a) => {
         const atOnly = data.guaranteeTiers.filter((t) => t.atOnly).map((t) => t.label);
         return a.license === "MT" && atOnly.length > 0

@@ -120,6 +120,7 @@ const SEED_DATA: PriceData = {
     assumedProvisionalWrittenRetestCount: 1,
   },
   speedCourseEnabled: false,
+  guaranteeCourseEnabled: false,
   updatedAt: new Date().toISOString(),
 };
 
@@ -181,6 +182,7 @@ function normalize(data: PriceData): PriceData {
     guaranteeTiers: data.guaranteeTiers ?? defaultGuaranteeTiers(),
     // 未設定の古いデータは期間外（OFF）として扱う。
     speedCourseEnabled: data.speedCourseEnabled ?? false,
+    guaranteeCourseEnabled: data.guaranteeCourseEnabled ?? false,
     anxietyScenario: {
       ...data.anxietyScenario,
       overLessonChoiceMax: Math.max(
