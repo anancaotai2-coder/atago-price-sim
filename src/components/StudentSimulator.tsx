@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 import {
+  AGENCIES,
+  AGENCY_NOTICE,
+  APPLY_CHANNEL_LABELS,
+  ApplyChannel,
   Attribute,
   GUARANTEE_COVERAGE,
   PATTERN_LABELS,
@@ -12,6 +16,7 @@ import {
   StudentInfo,
   CLUB_REFERRAL_TYPE_ID,
   calcSchoolPrice,
+  findAgency,
   findReferralCode,
   isStudentNightFree,
 } from "@/lib/pricing";
@@ -33,6 +38,12 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
   const qNo = (n: number) => n - Number(!speedCourseEnabled) - Number(n > 2 && !guaranteeCourseEnabled);
   const [attribute, setAttribute] = useState<Attribute>("general");
   const [studentCategory, setStudentCategory] = useState<"university" | "highschool">("university");
+  // 大学生・専門学生の申し込み方法と、大学窓口の種類（Agency.id。空文字は未選択）。
+  const [applyChannel, setApplyChannel] = useState<ApplyChannel>("direct");
+  const [agencyId, setAgencyId] = useState("");
+  const isUniversity = attribute === "student" && studentCategory === "university";
+  // 大学窓口からの申し込みは、学校名・紹介者を聞かず、紹介割引も使わない。
+  const viaAgency = isUniversity && applyChannel === "agency";
   // 空文字は「その他の学校」（通常の学生割引を使う）。
   const [studentSchoolId, setStudentSchoolId] = useState("");
   const [night, setNight] = useState(false);
@@ -40,7 +51,8 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
   // 安心保証コースの年齢区分（GuaranteeTier.id）。空文字は未選択、"over-70" は71歳以上（対象外）。
   const [guaranteeAge, setGuaranteeAge] = useState("");
   // 紹介の種類（ReferralType.id）。null は紹介者なし。
-  const [referralTypeId, setReferralTypeId] = useState<string | null>(null);
+  const [selectedReferralTypeId, setReferralTypeId] = useState<string | null>(null);
+  const referralTypeId = viaAgency ? null : selectedReferralTypeId;
   // 部活・サークルからの紹介のときに入力する紹介コード。
   const [referralCodeInput, setReferralCodeInput] = useState("");
   const isClubReferral = referralTypeId === CLUB_REFERRAL_TYPE_ID;
@@ -55,14 +67,17 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
 
   const student: StudentInfo = useMemo(() => {
     const found =
-      attribute === "student" && studentCategory === "university"
+      isUniversity && !viaAgency
         ? data.studentSchools.find((s) => s.id === studentSchoolId)
         : undefined;
     const category = attribute === "student" ? studentCategory : null;
-    return found
-      ? { schoolId: found.id, schoolName: found.name, category }
-      : { schoolId: null, schoolName: null, category };
-  }, [data, attribute, studentCategory, studentSchoolId]);
+    return {
+      schoolId: found?.id ?? null,
+      schoolName: found?.name ?? null,
+      category,
+      agency: viaAgency ? findAgency(agencyId) : null,
+    };
+  }, [data, attribute, studentCategory, isUniversity, viaAgency, agencyId, studentSchoolId]);
 
   const target = data.schools.find((s) => s.isTarget);
   const nightFree = !!target && attribute === "student" && isStudentNightFree(target, "student");
@@ -255,7 +270,45 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
               ))}
             </div>
 
-            {studentCategory === "university" && data.studentSchools.length > 0 && (
+            {isUniversity && (
+              <div className="flex overflow-hidden rounded-lg border border-slate-200">
+                {(["agency", "direct"] as ApplyChannel[]).map((value) => (
+                  <button
+                    key={value}
+                    onClick={() => setApplyChannel(value)}
+                    className={`px-4 py-2 text-sm font-medium transition ${
+                      applyChannel === value ? "bg-emerald-700 text-white" : "bg-white text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {APPLY_CHANNEL_LABELS[value]}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {viaAgency && (
+              <div className="w-full">
+                <p className="mb-2 text-sm text-slate-600">ご利用の大学窓口を選んでください</p>
+                <div className="flex flex-wrap gap-2">
+                  {AGENCIES.map((x) => (
+                    <button
+                      key={x.id}
+                      onClick={() => setAgencyId(x.id)}
+                      className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+                        agencyId === x.id
+                          ? "border-emerald-700 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-700"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300"
+                      }`}
+                    >
+                      {x.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-slate-500">※{AGENCY_NOTICE}</p>
+              </div>
+            )}
+
+            {isUniversity && !viaAgency && data.studentSchools.length > 0 && (
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 通っている学校
                 <select
@@ -284,7 +337,7 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
           </p>
         )}
 
-        {data.referralTypes.length > 0 && (
+        {data.referralTypes.length > 0 && !viaAgency && (
           <>
             <p className="mb-3 mt-6 text-sm font-semibold text-slate-700">{qNo(4)}. 紹介者はいますか？</p>
             <div className="flex flex-wrap gap-2">
@@ -351,6 +404,11 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
                 </span>
               )}
               <h2 className="text-lg font-bold text-slate-900">{school.name}</h2>
+              {school.isTarget && student.agency && (
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                  {student.agency.priceLabel}
+                </span>
+              )}
               {school.isPlaceholder && (
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
                   仮データ

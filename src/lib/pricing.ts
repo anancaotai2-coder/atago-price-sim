@@ -140,6 +140,42 @@ export function findReferralCode(input: string | null | undefined): ReferralCode
   return REFERRAL_CODES.find((c) => c.code === code) ?? null;
 }
 
+// 大学生・専門学生の申し込み方法。「大学窓口」は特約店経由、「愛宕直接申し込み」は当校へ直接。
+export type ApplyChannel = "agency" | "direct";
+
+export const APPLY_CHANNEL_LABELS: Record<ApplyChannel, string> = {
+  agency: "大学窓口からの申し込み",
+  direct: "愛宕直接申し込み",
+};
+
+// 大学窓口の種類。当校の料金だけに反映し、紹介割引・キャンペーンとは併用しない。
+// 固定料金（fixedPrice）の窓口と、基本料金からの割引（discount）の窓口がある。
+export interface Agency {
+  id: string;
+  name: string;
+  // 料金の内訳・結果画面に出す名前。
+  priceLabel: string;
+  fixedPrice: { AT: number; MT: number } | null;
+  discount: number;
+}
+
+export const AGENCIES: Agency[] = [
+  {
+    id: "coop",
+    name: "大学生協（事業連合）",
+    priceLabel: "大学生協価格",
+    fixedPrice: { AT: 316358, MT: 333287 },
+    discount: 0,
+  },
+  { id: "kassui-service", name: "活水サービス", priceLabel: "活水サービス割引", fixedPrice: null, discount: 20000 },
+];
+
+export const AGENCY_NOTICE = "その他の窓口をご利用の方は、本校へお問い合わせください。";
+
+export function findAgency(id: string | null | undefined): Agency | null {
+  return AGENCIES.find((a) => a.id === id) ?? null;
+}
+
 // 生徒が在学している大学・専門学校。管理画面で追加し、教習所ごとに割引額を設定する。
 export interface StudentSchool {
   id: string;
@@ -274,6 +310,8 @@ export interface StudentInfo {
   schoolId: string | null;
   schoolName: string | null;
   category: StudentCategory | null;
+  // 大学窓口から申し込む場合の窓口。直接申し込み・高校生・一般は null。
+  agency: Agency | null;
 }
 
 export type StudentCategory = "university" | "highschool";
@@ -309,15 +347,17 @@ export function calcSchoolPrice(
   safetyPack: SafetyPackChoice,
   scenario: AnxietyScenario,
   referral: ReferralType | null,
-  student: StudentInfo = { schoolId: null, schoolName: null, category: null },
+  student: StudentInfo = { schoolId: null, schoolName: null, category: null, agency: null },
   referralCode: ReferralCode | null = null
 ): PatternResult {
   const p = school.pricing;
   const blocked = isGuaranteeBlocked(safetyPack, license);
   const safetyOn = safetyPack.enabled && !blocked;
   // 紹介コードの固定料金は当校だけに適用する。適用中は学生割引・キャンペーン・紹介割引を併用しない（学生の夜間料金無料はそのまま適用する）。
-  const fixedCode = school.isTarget ? referralCode : null;
-  const applicableCampaigns = fixedCode
+  // 大学窓口からの申し込みも当校だけに適用し、紹介コード・紹介割引・キャンペーンは併用しない。
+  const agency = school.isTarget && attribute === "student" ? student.agency : null;
+  const fixedCode = school.isTarget && !agency ? referralCode : null;
+  const applicableCampaigns = fixedCode || agency
     ? []
     : school.campaigns.filter(
         (c) =>
@@ -329,11 +369,15 @@ export function calcSchoolPrice(
   // 学生割引（リストの大学・専門学校を選んだ場合は学校別の割引額）。
   let studentDiscountAmount =
     !fixedCode && attribute === "student" && isApplicable(p.studentDiscountApplicability, pattern, safetyOn)
-      ? student.schoolId
-        ? school.studentSchoolDiscounts[student.schoolId] ?? 0
-        : p.studentDiscount
+      ? agency
+        ? agency.discount
+        : student.schoolId
+          ? school.studentSchoolDiscounts[student.schoolId] ?? 0
+          : p.studentDiscount
       : 0;
-  const studentDiscountLabel = student.schoolId ? `学生割引（${student.schoolName ?? ""}）` : "学生割引";
+  const studentDiscountLabel = agency
+    ? agency.priceLabel
+    : student.schoolId ? `学生割引（${student.schoolName ?? ""}）` : "学生割引";
 
   // 学生割引と併用しないキャンペーンは、学生割引とお得な方だけを適用し、もう一方は注釈で案内する。
   const choiceNotes: string[] = [];
@@ -362,7 +406,9 @@ export function calcSchoolPrice(
   const retestCount = activeCampaigns.reduce((sum, c) => sum + c.freeRetestCount, 0);
   const breakdown: BreakdownItem[] = [];
 
-  if (fixedCode) {
+  if (agency?.fixedPrice) {
+    breakdown.push({ label: agency.priceLabel, amount: agency.fixedPrice[license] });
+  } else if (fixedCode) {
     const fixed = license === "AT" ? fixedCode.fixedPriceAT : fixedCode.fixedPriceMT;
     breakdown.push({ label: `${fixedCode.label}（教習料金・税込）`, amount: fixed });
   } else {
@@ -459,7 +505,7 @@ export function calcSchoolPrice(
     }
   }
 
-  if (referral && !fixedCode) {
+  if (referral && !fixedCode && !agency) {
     const amount = school.referralTypeDiscounts[referral.id] ?? 0;
     if (amount) {
       breakdown.push({ label: `紹介割引（${referral.name || "名称未設定"}）`, amount: -amount });
@@ -473,6 +519,9 @@ export function calcSchoolPrice(
   if (fixedCode) {
     notes.push(`${fixedCode.label}が適用されています。学生割引・紹介割引・キャンペーンなど、他の割引とは併用できません。`);
   }
+  if (agency) {
+    notes.push(`${agency.priceLabel}は、紹介割引・キャンペーンなど他の割引とは併用できません。`);
+  }
   if (blocked && school.isTarget) {
     notes.push(`MT（マニュアル）は${safetyPack.tier?.label ?? ""}の安心保証コースをつけられないため、保証なしで計算しています。`);
   }
@@ -480,7 +529,7 @@ export function calcSchoolPrice(
     notes.push(`安心保証コースの対象外：${GUARANTEE_COVERAGE.notCovered.join("、")}`);
   }
   if (p.pricingNote) notes.push(p.pricingNote);
-  if (p.discountNote && !fixedCode) notes.push(p.discountNote);
+  if (p.discountNote && !fixedCode && !agency?.fixedPrice) notes.push(p.discountNote);
   for (const c of activeCampaigns) {
     if (c.note) notes.push(c.note);
   }

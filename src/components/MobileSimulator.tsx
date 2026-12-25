@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 import {
+  AGENCIES,
+  AGENCY_NOTICE,
+  APPLY_CHANNEL_LABELS,
+  ApplyChannel,
   Attribute,
   LicenseType,
   PATTERN_LABELS,
@@ -14,6 +18,7 @@ import {
   CLUB_REFERRAL_TYPE_ID,
   ReferralCode,
   calcSchoolPrice,
+  findAgency,
   findReferralCode,
   isStudentNightFree,
 } from "@/lib/pricing";
@@ -27,6 +32,8 @@ interface Answers {
   license: LicenseType | null;
   attribute: Attribute | null;
   studentCategory: StudentCategory | null;
+  applyChannel: ApplyChannel | null;
+  agencyId: string | null;
   studentSchoolId: string | null;
   hasReferral: boolean | null;
   referralTypeId: string | null;
@@ -42,6 +49,8 @@ const EMPTY_ANSWERS: Answers = {
   license: null,
   attribute: null,
   studentCategory: null,
+  applyChannel: null,
+  agencyId: null,
   studentSchoolId: null,
   hasReferral: null,
   referralTypeId: null,
@@ -73,8 +82,17 @@ function safetyPackOf(a: Answers, data: PriceData): SafetyPackChoice {
   return { enabled: canChooseGuarantee(a, data) && a.safetyPack === true && !!tier, tier };
 }
 
+function isUniversity(a: Answers): boolean {
+  return a.attribute === "student" && a.studentCategory === "university";
+}
+
+// 大学窓口からの申し込み。学校名・紹介者は聞かず、紹介割引も使わない（答え直しで残った回答も無視する）。
+function isViaAgency(a: Answers): boolean {
+  return isUniversity(a) && a.applyChannel === "agency";
+}
+
 function isClubReferral(a: Answers): boolean {
-  return a.hasReferral === true && a.referralTypeId === CLUB_REFERRAL_TYPE_ID;
+  return !isViaAgency(a) && a.hasReferral === true && a.referralTypeId === CLUB_REFERRAL_TYPE_ID;
 }
 
 // 部活・サークルからの紹介で、正しいコードが入力されているときだけ固定料金のコードを返す。
@@ -85,11 +103,11 @@ function referralCodeOf(a: Answers): ReferralCode | null {
 // リストの大学・専門学校を選んだときだけ学校別の割引を使う。高校生・その他の学校・一般は null。
 function studentInfoOf(a: Answers, data: PriceData): StudentInfo {
   const category = a.attribute === "student" ? a.studentCategory : null;
-  if (a.attribute !== "student" || a.studentCategory !== "university" || !a.studentSchoolId) {
-    return { schoolId: null, schoolName: null, category };
-  }
+  const none: StudentInfo = { schoolId: null, schoolName: null, category, agency: null };
+  if (isViaAgency(a)) return { ...none, agency: findAgency(a.agencyId) };
+  if (!isUniversity(a) || !a.studentSchoolId) return none;
   const found = data.studentSchools.find((s) => s.id === a.studentSchoolId);
-  return found ? { schoolId: found.id, schoolName: found.name, category } : { schoolId: null, schoolName: null, category };
+  return found ? { ...none, schoolId: found.id, schoolName: found.name } : none;
 }
 
 interface QuestionOption {
@@ -153,12 +171,27 @@ function buildQuestions(data: PriceData): Question[] {
       ],
     },
     {
+      key: "applyChannel",
+      title: "お申し込み方法を選んでください",
+      summaryLabel: "申し込み方法",
+      when: isUniversity,
+      options: (["agency", "direct"] as ApplyChannel[]).map((id) => ({ value: id, label: APPLY_CHANNEL_LABELS[id] })),
+    },
+    {
+      key: "agencyId",
+      title: "ご利用の大学窓口を選んでください",
+      summaryLabel: "大学窓口",
+      when: isViaAgency,
+      callout: () => AGENCY_NOTICE,
+      options: AGENCIES.map((x) => ({ value: x.id, label: x.name })),
+    },
+    {
       key: "studentSchoolId",
       title: "通っている学校を選んでください",
       description: "学校によって割引額が変わります。一覧にない場合は「その他の学校」を選んでください。",
       summaryLabel: "学校",
       // 管理画面で学校が1つも登録されていなければ聞かない。
-      when: (a) => a.attribute === "student" && a.studentCategory === "university" && data.studentSchools.length > 0,
+      when: (a) => isUniversity(a) && a.applyChannel === "direct" && data.studentSchools.length > 0,
       options: [
         ...data.studentSchools.map((s) => ({ value: s.id, label: s.name || "（名称未設定）" })),
         { value: OTHER_SCHOOL, label: "その他の学校" },
@@ -169,7 +202,7 @@ function buildQuestions(data: PriceData): Question[] {
       title: "紹介者はいらっしゃいますか？",
       summaryLabel: "紹介",
       // 紹介の種類が1つも登録されていなければ聞かない。
-      when: () => hasReferralChoices,
+      when: (a) => hasReferralChoices && !isViaAgency(a),
       options: [
         { value: true, label: "はい" },
         { value: false, label: "いいえ" },
@@ -179,7 +212,7 @@ function buildQuestions(data: PriceData): Question[] {
       key: "referralTypeId",
       title: "どなたからの紹介ですか？",
       summaryLabel: "紹介の種類",
-      when: (a) => hasReferralChoices && a.hasReferral === true,
+      when: (a) => hasReferralChoices && !isViaAgency(a) && a.hasReferral === true,
       options: data.referralTypes.map((r) => ({ value: r.id, label: r.name || "（名称未設定）" })),
     },
     {
@@ -532,7 +565,7 @@ function Result({
 
   const rows = useMemo(() => {
     const safetyPack = safetyPackOf(answers, data);
-    const referral = answers.hasReferral
+    const referral = answers.hasReferral && !isViaAgency(answers)
       ? data.referralTypes.find((r) => r.id === answers.referralTypeId) ?? null
       : null;
     const student = studentInfoOf(answers, data);
@@ -564,6 +597,7 @@ function Result({
   const charges = target.result.breakdown.filter((item) => item.amount >= 0);
   const discountTotal = -discounts.reduce((sum, item) => sum + item.amount, 0);
   const fixedCode = referralCodeOf(answers);
+  const agency = studentInfoOf(answers, data).agency;
   const nightFree = answers.attribute === "student" && isStudentNightFree(target.school, "student");
 
   return (
@@ -590,6 +624,12 @@ function Result({
               {target.result.total.toLocaleString("ja-JP")}
               <span className="ml-1 text-lg font-bold">円</span>
             </p>
+            {agency && (
+              <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-xs font-bold leading-relaxed text-amber-800 ring-1 ring-amber-200">
+                🎓 {agency.fixedPrice ? `${agency.priceLabel}です` : `${agency.priceLabel}が適用されています`}
+                。紹介割引・キャンペーンとは併用できません。
+              </p>
+            )}
             {fixedCode && (
               <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-xs font-bold leading-relaxed text-amber-800 ring-1 ring-amber-200">
                 🎉 {fixedCode.label}が適用されています（教習料金 AT {formatYen(fixedCode.fixedPriceAT)}・MT{" "}
