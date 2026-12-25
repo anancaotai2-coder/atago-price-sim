@@ -140,12 +140,12 @@ export function findReferralCode(input: string | null | undefined): ReferralCode
   return REFERRAL_CODES.find((c) => c.code === code) ?? null;
 }
 
-// 大学生・専門学生の申し込み方法。「大学窓口」は特約店経由、「愛宕直接申し込み」は当校へ直接。
+// 大学生・専門学生の申し込み方法。「大学窓口」は特約店経由、「あたご直接申し込み」は当校へ直接。
 export type ApplyChannel = "agency" | "direct";
 
 export const APPLY_CHANNEL_LABELS: Record<ApplyChannel, string> = {
   agency: "大学窓口からの申し込み",
-  direct: "愛宕直接申し込み",
+  direct: "あたご直接申し込み",
 };
 
 // 大学窓口の種類。当校の料金だけに反映し、紹介割引・キャンペーンとは併用しない。
@@ -518,9 +518,6 @@ export function calcSchoolPrice(
   const notes: string[] = [];
   if (fixedCode) {
     notes.push(`${fixedCode.label}が適用されています。学生割引・紹介割引・キャンペーンなど、他の割引とは併用できません。`);
-  }
-  if (agency) {
-    notes.push(`${agency.priceLabel}は、紹介割引・キャンペーンなど他の割引とは併用できません。`);
   }
   if (blocked && school.isTarget) {
     notes.push(`MT（マニュアル）は${safetyPack.tier?.label ?? ""}の安心保証コースをつけられないため、保証なしで計算しています。`);

@@ -42,11 +42,12 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
   const [applyChannel, setApplyChannel] = useState<ApplyChannel>("direct");
   const [agencyId, setAgencyId] = useState("");
   const isUniversity = attribute === "student" && studentCategory === "university";
-  // 大学窓口からの申し込みは、学校名・紹介者を聞かず、紹介割引も使わない。
+  // 大学窓口からの申し込みは、学校名・紹介者・夜間教習を聞かず、紹介割引も使わない。
   const viaAgency = isUniversity && applyChannel === "agency";
   // 空文字は「その他の学校」（通常の学生割引を使う）。
   const [studentSchoolId, setStudentSchoolId] = useState("");
-  const [night, setNight] = useState(false);
+  const [selectedNight, setNight] = useState(false);
+  const night = selectedNight && !viaAgency;
   const [safetyPackEnabled, setSafetyPackEnabled] = useState(false);
   // 安心保証コースの年齢区分（GuaranteeTier.id）。空文字は未選択、"over-70" は71歳以上（対象外）。
   const [guaranteeAge, setGuaranteeAge] = useState("");
@@ -237,16 +238,18 @@ export default function StudentSimulator({ data }: { data: PriceData }) {
             ))}
           </div>
 
-          <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">
-            <input
-              type="checkbox"
-              checked={night}
-              onChange={(e) => setNight(e.target.checked)}
-              className="h-4 w-4 accent-emerald-700"
-            />
-            夜間コースを希望する
-            {nightFree && <span className="font-semibold text-emerald-700">（学生は無料です）</span>}
-          </label>
+          {!viaAgency && (
+            <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={night}
+                onChange={(e) => setNight(e.target.checked)}
+                className="h-4 w-4 accent-emerald-700"
+              />
+              夜間コースを希望する
+              {nightFree && <span className="font-semibold text-emerald-700">（学生は無料です）</span>}
+            </label>
+          )}
         </div>
 
         {attribute === "student" && (

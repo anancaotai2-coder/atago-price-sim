@@ -86,7 +86,7 @@ function isUniversity(a: Answers): boolean {
   return a.attribute === "student" && a.studentCategory === "university";
 }
 
-// 大学窓口からの申し込み。学校名・紹介者は聞かず、紹介割引も使わない（答え直しで残った回答も無視する）。
+// 大学窓口からの申し込み。学校名・紹介者・夜間教習は聞かず、紹介割引も使わない（答え直しで残った回答も無視する）。
 function isViaAgency(a: Answers): boolean {
   return isUniversity(a) && a.applyChannel === "agency";
 }
@@ -245,6 +245,8 @@ function buildQuestions(data: PriceData): Question[] {
       key: "night",
       title: "夜間に教習を受けたいですか？",
       summaryLabel: "夜間教習",
+      // 大学窓口からの申し込みは全員学生で夜間料金が無料のため聞かない。
+      when: (a) => !isViaAgency(a),
       callout: (a) =>
         target && a.attribute === "student" && isStudentNightFree(target, "student")
           ? `学生は夜間料金（${formatYen(target.pricing.nightSurcharge)}）が無料です！`
@@ -578,7 +580,7 @@ function Result({
           (data.speedCourseEnabled && answers.pattern) || "normal",
           license,
           answers.attribute ?? "general",
-          answers.night ?? false,
+          !isViaAgency(answers) && (answers.night ?? false),
           safetyPack,
           data.anxietyScenario,
           referral,
@@ -627,7 +629,6 @@ function Result({
             {agency && (
               <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-xs font-bold leading-relaxed text-amber-800 ring-1 ring-amber-200">
                 🎓 {agency.fixedPrice ? `${agency.priceLabel}です` : `${agency.priceLabel}が適用されています`}
-                。紹介割引・キャンペーンとは併用できません。
               </p>
             )}
             {fixedCode && (
@@ -667,7 +668,7 @@ function Result({
             {nightFree && (
               <p className="mt-3 rounded-2xl bg-emerald-50/70 px-4 py-3 text-xs font-bold leading-relaxed text-emerald-700 ring-1 ring-emerald-200">
                 🌙 学生は夜間料金（{formatYen(target.school.pricing.nightSurcharge)}）が無料です。
-                {answers.night ? "" : "夜間に通うことになっても追加料金はかかりません。"}
+                {answers.night && !agency ? "" : "夜間に通うことになっても追加料金はかかりません。"}
               </p>
             )}
 
