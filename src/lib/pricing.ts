@@ -148,14 +148,18 @@ export const APPLY_CHANNEL_LABELS: Record<ApplyChannel, string> = {
   direct: "あたご直接申し込み",
 };
 
-// 大学窓口の種類。当校の料金だけに反映し、紹介割引・キャンペーンとは併用しない。
-// 固定料金（fixedPrice）の窓口と、基本料金からの割引（discount）の窓口がある。
+// 大学窓口の種類。紹介割引・キャンペーンとは併用しない。
+// 教習所ごとの固定料金（fixedPrices）がある窓口と、当校の基本料金からの割引（discount）の窓口がある。
 export interface Agency {
   id: string;
   name: string;
   // 料金の内訳・結果画面に出す名前。
   priceLabel: string;
-  fixedPrice: { AT: number; MT: number } | null;
+  // School.id -> 固定料金（税込）。載っていない教習所は通常の料金で計算する。
+  fixedPrices: Record<string, { AT: number; MT: number }>;
+  // 固定料金で計算したときに出す注釈。
+  fixedPriceNote: string;
+  // 当校だけに適用する割引額。
   discount: number;
 }
 
@@ -164,10 +168,19 @@ export const AGENCIES: Agency[] = [
     id: "coop",
     name: "大学生協（事業連合）",
     priceLabel: "大学生協価格",
-    fixedPrice: { AT: 316358, MT: 333287 },
+    // 出典：大学生協事業連合 九州地区の条件表（普通四輪・免許なし・通常プラン、仮免手数料2,900円は別途）。
+    // 2026/1/1版と2027/1/1版で3校とも同額。 https://www.kyushu-bauc.or.jp/share/share_303.html
+    fixedPrices: {
+      atago: { AT: 316358, MT: 333287 },
+      // 本原自動車学校
+      "school-a": { AT: 315400, MT: 332320 },
+      // 浦上自動車学校
+      "school-b": { AT: 317940, MT: 346012 },
+    },
+    fixedPriceNote: "大学生協価格には仮免手数料2,900円（非課税）が含まれていません。入校手続き当日に、教習所へ別途お支払いください。",
     discount: 0,
   },
-  { id: "kassui-service", name: "活水サービス", priceLabel: "活水サービス割引", fixedPrice: null, discount: 20000 },
+  { id: "kassui-service", name: "活水サービス", priceLabel: "活水サービス割引", fixedPrices: {}, fixedPriceNote: "", discount: 20000 },
 ];
 
 export const AGENCY_NOTICE = "その他の窓口をご利用の方は、本校へお問い合わせください。";
@@ -354,8 +367,9 @@ export function calcSchoolPrice(
   const blocked = isGuaranteeBlocked(safetyPack, license);
   const safetyOn = safetyPack.enabled && !blocked;
   // 紹介コードの固定料金は当校だけに適用する。適用中は学生割引・キャンペーン・紹介割引を併用しない（学生の夜間料金無料はそのまま適用する）。
-  // 大学窓口からの申し込みも当校だけに適用し、紹介コード・紹介割引・キャンペーンは併用しない。
-  const agency = school.isTarget && attribute === "student" ? student.agency : null;
+  // 大学窓口からの申し込みは、当校と、その窓口の固定料金がある教習所に適用する。紹介コード・紹介割引・キャンペーンは併用しない。
+  const agencyPrice = (attribute === "student" && student.agency?.fixedPrices[school.id]) || null;
+  const agency = attribute === "student" && (school.isTarget || agencyPrice) ? student.agency : null;
   const fixedCode = school.isTarget && !agency ? referralCode : null;
   const applicableCampaigns = fixedCode || agency
     ? []
@@ -406,8 +420,8 @@ export function calcSchoolPrice(
   const retestCount = activeCampaigns.reduce((sum, c) => sum + c.freeRetestCount, 0);
   const breakdown: BreakdownItem[] = [];
 
-  if (agency?.fixedPrice) {
-    breakdown.push({ label: agency.priceLabel, amount: agency.fixedPrice[license] });
+  if (agency && agencyPrice) {
+    breakdown.push({ label: agency.priceLabel, amount: agencyPrice[license] });
   } else if (fixedCode) {
     const fixed = license === "AT" ? fixedCode.fixedPriceAT : fixedCode.fixedPriceMT;
     breakdown.push({ label: `${fixedCode.label}（教習料金・税込）`, amount: fixed });
@@ -519,6 +533,7 @@ export function calcSchoolPrice(
   if (fixedCode) {
     notes.push(`${fixedCode.label}が適用されています。学生割引・紹介割引・キャンペーンなど、他の割引とは併用できません。`);
   }
+  if (agency?.fixedPriceNote && agencyPrice) notes.push(agency.fixedPriceNote);
   if (blocked && school.isTarget) {
     notes.push(`MT（マニュアル）は${safetyPack.tier?.label ?? ""}の安心保証コースをつけられないため、保証なしで計算しています。`);
   }
@@ -526,7 +541,7 @@ export function calcSchoolPrice(
     notes.push(`安心保証コースの対象外：${GUARANTEE_COVERAGE.notCovered.join("、")}`);
   }
   if (p.pricingNote) notes.push(p.pricingNote);
-  if (p.discountNote && !fixedCode && !agency?.fixedPrice) notes.push(p.discountNote);
+  if (p.discountNote && !fixedCode && !agencyPrice) notes.push(p.discountNote);
   for (const c of activeCampaigns) {
     if (c.note) notes.push(c.note);
   }

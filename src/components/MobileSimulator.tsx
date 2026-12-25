@@ -628,7 +628,7 @@ function Result({
             </p>
             {agency && (
               <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-xs font-bold leading-relaxed text-amber-800 ring-1 ring-amber-200">
-                🎓 {agency.fixedPrice ? `${agency.priceLabel}です` : `${agency.priceLabel}が適用されています`}
+                🎓 {agency.fixedPrices[target.school.id] ? `${agency.priceLabel}です` : `${agency.priceLabel}が適用されています`}
               </p>
             )}
             {fixedCode && (
